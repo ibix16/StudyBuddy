@@ -92,8 +92,8 @@ function pieces($: cheerio.CheerioAPI, node: AnyNode, out: Piece[] = []): Piece[
 /**
  * Walks the pieces with a small mode machine:
  *   main       courses become separate options (OR / "," / "/" all mean "any one of")
- *   bundle     "(or X and Y)": courses inside become one combined option
- *   recommend  "[Recommended ...]" / "(recommend ...)": suggestions, not options
+ *   bundle     "(or X and Y)" — courses inside become one combined option
+ *   recommend  "[Recommended ...]" / "(recommend ...)" — suggestions, not options
  *   note       everything after "Note:"
  */
 type Mode = "main" | "bundle" | "recommend" | "note";
@@ -181,7 +181,7 @@ function parseSlot($: cheerio.CheerioAPI, li: Element, id: string): RoadmapSlot 
   };
 }
 
-/** "GE Area D + US123" gives [D, US123]; "GE Area C1 or C2" gives [C1, C2]; "SJSU Studies Area R" gives [R]. */
+/** "GE Area D + US123" → [D, US123]; "GE Area C1 or C2" → [C1, C2]; "SJSU Studies Area R" → [R]. */
 function parseGeAreas(label: string): string[] {
   const m = label.match(/^(?:GE|SJSU Studies)\s+Area\s+(.*?)(?:\s*\(|\s+\d+(?:\.\d+)?\s*unit|$)/i);
   if (!m) return [];

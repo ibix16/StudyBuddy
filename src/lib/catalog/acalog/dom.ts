@@ -4,7 +4,7 @@ import type { CourseRef } from "../types";
 
 /** Collapses whitespace (incl. nbsp / zero-width space) and tidies space before punctuation. */
 export function clean(s: string): string {
-  return s.replace(/[\u00a0\u200b]/g, " ").replace(/\s+/g, " ").replace(/\s+([,.)\]])/g, "$1").trim();
+  return s.replace(/[ ​]/g, " ").replace(/\s+/g, " ").replace(/\s+([,.)\]])/g, "$1").trim();
 }
 
 const CODE_RE = /^([A-Z]{2,6})\s+(\d{1,3}[A-Z]{0,3})\b\s*(?:-\s*(.+))?$/;

@@ -176,7 +176,6 @@ export const StudentCourseSchema = z.object({
   courseId: z.string(),
   status: z.enum(["completed", "inProgress", "planned"]),
   term: z.string().optional(),
-  grade: z.string().optional(),
   /** Requirement group this course is assigned to (needed for GE / elective placeholders). */
   appliesTo: z.string().optional(),
 });

@@ -3,10 +3,10 @@ import { ProgramSchema, type Program, type RequirementGroup, type Roadmap } from
 /**
  * Turns a published roadmap into the requirement groups the engine works on.
  *
- *   course slot, one course         : allOf   ("CS 146")
- *   course slot, several options    : oneOf   ("CS 46A OR CS 46AX", "MATH 30 | MATH 30X + MATH 30W")
- *   ge / elective slot              : placeholder (student assigns a course; reserves units meanwhile)
- *   milestone ("Apply to Graduate") : not a requirement; stays on the Roadmap for display
+ *   course slot, one course         → allOf   ("CS 146")
+ *   course slot, several options    → oneOf   ("CS 46A OR CS 46AX", "MATH 30 | MATH 30X + MATH 30W")
+ *   ge / elective slot              → placeholder (student assigns a course; reserves units meanwhile)
+ *   milestone ("Apply to Graduate") → not a requirement; stays on the Roadmap for display
  *
  * Every group keeps the term the roadmap suggests, which the planner uses as a
  * tie-breaker (see `suggestedOrder`) so plans stay close to the official sequence.

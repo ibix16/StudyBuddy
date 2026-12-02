@@ -74,7 +74,7 @@ export function parseCoursePage(html: string, ids?: { catoid: number; coid: numb
   }
 
   // Body = "<units> units\n<description>"
-  const body = sections.get("body")!.text.replace(/\u00a0/g, " ").trim();
+  const body = sections.get("body")!.text.replace(/ /g, " ").trim();
   const units = body.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*units?/i);
   const description = clean(units ? body.slice(units[0].length) : body);
 
@@ -114,7 +114,7 @@ export function parseCoursePage(html: string, ids?: { catoid: number; coid: numb
   });
 }
 
-/** "Prerequisite(s)" becomes "prerequisite", "Pre/Corequisite(s)" becomes "pre/corequisite". */
+/** "Prerequisite(s)" → "prerequisite", "Pre/Corequisite(s)" → "pre/corequisite". */
 function sectionKey(label: string): string {
   return label.toLowerCase().replace(/\(s\)$/, "").replace(/s$/, "").trim();
 }

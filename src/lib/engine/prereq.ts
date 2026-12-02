@@ -1,19 +1,12 @@
+// responsible for defining logic that verifies prereqs 
+
 import type { CourseId, PrereqExpr } from "../catalog/types";
 
-const GRADE_ORDER = ["F", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"];
-
-export function meetsGrade(grade: string | undefined, minGrade: string | undefined): boolean {
-  if (!minGrade || !grade) return true; // ungraded (in progress / CR) counts tentatively
-  const g = GRADE_ORDER.indexOf(grade.toUpperCase());
-  const min = GRADE_ORDER.indexOf(minGrade.toUpperCase());
-  if (g < 0 || min < 0) return true;
-  return g >= min;
-}
-
-/** What the evaluator knows about a course the student has (or will have) taken. */
-export interface Taken {
-  grade?: string;
-}
+/**
+ * A course the student has taken (completed = passed) or is taking. Student grades
+ * are not tracked, so a course's catalog `minGrade` is informational only.
+ */
+export type Taken = Record<string, never>;
 
 export interface PrereqResult {
   met: boolean;
@@ -23,17 +16,19 @@ export interface PrereqResult {
   advisories: string[];
 }
 
-/** Anything that can say whether (and with what grade) a course counts as taken; a Map works. */
+/** Anything that can say whether a course counts as taken; a Map works. */
 export interface TakenLookup {
   get(courseId: CourseId): Taken | undefined;
 }
 
+
+// walks a course's prerequisite tree
+// returns if it's met, what's missing and any notes.
 export function evaluatePrereq(expr: PrereqExpr | null, taken: TakenLookup): PrereqResult {
   if (!expr) return { met: true, missing: [], advisories: [] };
   switch (expr.type) {
     case "course": {
-      const t = taken.get(expr.course);
-      const met = !!t && meetsGrade(t.grade, expr.minGrade);
+      const met = taken.get(expr.course) !== undefined;
       return { met, missing: met ? [] : [expr.course], advisories: [] };
     }
     case "other":

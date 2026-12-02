@@ -1,5 +1,5 @@
 /**
- * Helpers for the first-run flow: the student names a major and catalog year,
+ * Helpers for the 1st flow: the student names a major and catalog year,
  * we send them to the official catalog to find and import that roadmap, then
  * spot it once the extension has imported it.
  *
@@ -13,7 +13,7 @@ export const ROADMAPS_CATOID = 10;
 /** Earliest catalog year offered in the picker. */
 const FIRST_YEAR = 2018;
 
-/** Summary of an imported program, as returned by GET /api/catalog/programs. */
+// Summary of an imported program, as returned by GET /api/catalog/programs. 
 export interface ProgramSummary {
   catoid: number;
   poid: number;
@@ -23,7 +23,7 @@ export interface ProgramSummary {
   catalogYear?: string;
 }
 
-/** Catalog years, newest first. A new year ("2026-2027") appears each August. */
+// Catalog years, newest first. A new year ("2026-2027") appears each August.
 export function catalogYears(now = new Date()): string[] {
   const latest = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
   const out: string[] = [];
@@ -31,27 +31,17 @@ export function catalogYears(now = new Date()): string[] {
   return out;
 }
 
+/** The Google search query for a major's roadmap, e.g. "SJSU roadmap Computer Science 2024-2025". */
+export function roadmapSearchQuery(major: string, year: string): string {
+  return ["SJSU roadmap", major.trim(), year.trim()].filter(Boolean).join(" ");
+}
+
 /**
- * The catalog's own program search for `major`. Results list every year and
- * degree of that major; the student opens the one matching their year.
- * (search_advanced.php is off-limits to crawlers, but this is a link a person
- * clicks, the same as using the search box.)
+ * A Google search for the student's roadmap. The student opens the catalog.sjsu.edu
+ * result for their year, where the importer extension runs.
  */
-export function programSearchUrl(major: string, catoid = ROADMAPS_CATOID): string {
-  const params = new URLSearchParams({
-    cur_cat_oid: String(catoid),
-    search_database: "Search",
-    search_db: "Search",
-    cpage: "1",
-    ecpage: "1",
-    ppage: "1",
-    spage: "1",
-    tpage: "1",
-    location: "3", // Programs
-    "filter[keyword]": major.trim(),
-    "filter[exact_match]": "1",
-  });
-  return `${CATALOG_ORIGIN}/search_advanced.php?${params}`;
+export function roadmapSearchUrl(major: string, year: string): string {
+  return `https://www.google.com/search?${new URLSearchParams({ q: roadmapSearchQuery(major, year) })}`;
 }
 
 export const programUrl = (catoid: number, poid: number) =>

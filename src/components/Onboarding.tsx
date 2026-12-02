@@ -1,3 +1,6 @@
+// file defining onboarding logic
+
+
 "use client";
 
 import Link from "next/link";
@@ -7,18 +10,22 @@ import {
   catalogYears,
   findPrograms,
   parseProgramUrl,
-  programSearchUrl,
+  roadmapSearchQuery,
+  roadmapSearchUrl,
   programUrl,
   type ProgramSummary,
 } from "@/lib/onboarding";
 
 /**
- * First-run flow: pick a major and catalog year, find that roadmap in the
+ * 1st run flow: pick a major and catalog year, find that roadmap in the
  * official catalog, import it with the extension, then land on the plan.
  * The choice is remembered in localStorage so a student coming back from the
  * catalog tab picks up where they left off.
  */
 
+
+// students selections get
+//  saved as Choice in localStorage
 interface Choice {
   major: string;
   year: string;
@@ -30,13 +37,18 @@ const POLL_MS = 4000;
 const listeners = new Set<() => void>();
 let snapshot: { raw: string | null; choice: Choice | null } = { raw: null, choice: null };
 
+
+// reads and returns Choice data from localStorage
+// ensures major and year are strings 
 function readChoice(): Choice | null {
   let raw: string | null = null;
+
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch {
     // Storage unavailable: the flow still works, it just isn't remembered.
   }
+
   if (raw !== snapshot.raw) {
     let choice: Choice | null = null;
     try {
@@ -50,6 +62,10 @@ function readChoice(): Choice | null {
   return snapshot.choice;
 }
 
+
+// saves a student inputed major and year 
+// ChooseProgram() calls this function when
+// student completes step 1 of onboarding
 function writeChoice(choice: Choice | null) {
   try {
     if (choice) localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
@@ -60,18 +76,23 @@ function writeChoice(choice: Choice | null) {
   listeners.forEach((l) => l());
 }
 
+
+// registers listeners
+// allows for transistion from step 1 to 2 
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
 
 // onboarding is divided into two steps 
-// step 1 : selecting major and catalog year , The choice is saved in localStorage
+// step 1 : selecting major and catalog year , The choice is saved in localStorage via writeChoice()
 // step 2 : findPrograms(programs, major, year) checks whether this major and year is already in the imported list.
 export function Onboarding({ initialPrograms }: { initialPrograms: ProgramSummary[] }) {
   const choice = useSyncExternalStore(subscribe, readChoice, () => null);
   const [programs, setPrograms] = useState(initialPrograms);
 
+  // if choice == null , display step 1 (chooseProgram)
+  // if localStorage has programs saved, display step 2 (FindRoadmap)
   return choice ? (
     <FindRoadmap choice={choice} programs={programs} onPrograms={setPrograms} onChange={() => writeChoice(null)} />
   ) : (
@@ -85,6 +106,10 @@ const input =
 const primary =
   "inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 
+
+// function responsible for step 1 logic 
+// upon completion of step 1 : major and year saved in localStorage
+// this allows users to leave and/or refresh tab (visit catalog) and return to step 2 page
 function ChooseProgram({ programs, onSubmit }: { programs: ProgramSummary[]; onSubmit: (c: Choice) => void }) {
   const years = useMemo(() => catalogYears(), []);
   const [major, setMajor] = useState("");
@@ -92,6 +117,10 @@ function ChooseProgram({ programs, onSubmit }: { programs: ProgramSummary[]; onS
   // Suggest majors others have already imported; any other major works too.
   const known = useMemo(() => [...new Set(programs.map((p) => p.name))].sort(), [programs]);
 
+
+  // once a user submits 
+  // onSubmit calls writeChoice()
+  // saves user selection to localStorage
   return (
     <form
       className={card}
@@ -146,6 +175,10 @@ function ChooseProgram({ programs, onSubmit }: { programs: ProgramSummary[]; onS
   );
 }
 
+
+// logic defined for FindRoadmap function 
+// FindRoadmap() calls FindProgram() (onboarding.ts)
+// FindRoadmap() polls calling GET /api/catalog/programs
 function FindRoadmap({
   choice,
   programs,
@@ -254,15 +287,15 @@ function FindRoadmap({
             </a>
           ) : (
             <>
-              <a href={programSearchUrl(choice.major)} target="_blank" rel="noreferrer" className={`${primary} mt-2`}>
-                Search the catalog for “{choice.major}” ↗
+              <a href={roadmapSearchUrl(choice.major, choice.year)} target="_blank" rel="noreferrer" className={`${primary} mt-2`}>
+                Search Google for “{roadmapSearchQuery(choice.major, choice.year)}” ↗
               </a>
               <p className="mt-2">
-                In the results, open the one ending in <strong>({choice.year})</strong>, such as{" "}
+                Open the <strong>catalog.sjsu.edu</strong> result for your year, such as{" "}
                 <em>
                   {choice.major}, BS ({choice.year})
                 </em>
-                . No match? Check the spelling or try a shorter name.
+                . The importer only works on catalog program pages, not roadmap PDFs.
               </p>
             </>
           )}

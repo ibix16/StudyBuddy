@@ -1,5 +1,3 @@
-import { normalizeCourseId, type OtherKind, type PrereqExpr } from "./types";
-
 /**
  * Deterministic parser for catalog prerequisite prose. It handles the common
  * shapes ("A and B", "A, B, or C", parentheses, "; or instructor consent",
@@ -7,6 +5,9 @@ import { normalizeCourseId, type OtherKind, type PrereqExpr } from "./types";
  * Anything it can't resolve unambiguously comes back with confident=false
  * so the caller can send the text to the LLM fallback.
  */
+
+import { normalizeCourseId, type OtherKind, type PrereqExpr } from "./types";
+
 export interface ParseResult {
   expr: PrereqExpr | null;
   confident: boolean;
