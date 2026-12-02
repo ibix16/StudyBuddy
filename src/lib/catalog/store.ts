@@ -28,13 +28,9 @@ export class CatalogStore {
   }
 
   async listRoadmaps(): Promise<Roadmap[]> {
-    const keys = await this.kv.keys("roadmap:");
-    const out: Roadmap[] = [];
-    for (const k of keys) {
-      const raw = await this.kv.get(k);
-      if (raw) out.push(RoadmapSchema.parse(JSON.parse(raw)));
-    }
-    return out.sort((a, b) => a.title.localeCompare(b.title));
+    // One query for every roadmap (not one per program): the landing page and onboarding's polling call this.
+    const rows = await this.kv.entries("roadmap:");
+    return rows.map(([, raw]) => RoadmapSchema.parse(JSON.parse(raw))).sort((a, b) => a.title.localeCompare(b.title));
   }
 
   async putCourse(c: Course): Promise<void> {
