@@ -6,13 +6,11 @@ import { z } from "zod";
 import { memoryStore, type KeyValueStore } from "../../cache";
 import { normalizeCourseId, OTHER_KINDS, PrereqExprSchema, type Course, type PrereqExpr } from "../types";
 
-/**
- * LLM fallback for prerequisite prose the deterministic parser flags as not
- * confident (conditionals, placement/AP waivers, mixed and/or). Claude returns
- * a flat node list (structured output); we rebuild the PrereqExpr tree,
- * validate it, reject any course code not present in the source text, and
- * cache by text hash so each distinct prerequisite costs one call.
- */
+// LLM fallback for prereq text the parser isn't confident about (conditionals,
+// placement/AP waivers, mixed and/or). claude returns a flat list of nodes
+// (structured output), we rebuild the PrereqExpr tree from it, validate it,
+// reject any course code that isn't in the source text, and cache by text hash so
+// each distinct prereq only costs one call
 
 const MODEL = "claude-opus-5-5";
 const CACHE_VERSION = "prereq:v1:";
@@ -20,20 +18,20 @@ const CACHE_VERSION = "prereq:v1:";
 const NodeSchema = z.object({
   id: z.string(),
   type: z.enum(["course", "and", "or", "other"]),
-  /** For course nodes: "SUBJ NUM", e.g. "CS 46B". */
+  // for course nodes: "SUBJ NUM", like "CS 46B"
   course: z.string().nullable(),
   minGrade: z.string().nullable(),
-  /** For course nodes: may be taken in the same term. */
+  // for course nodes: may be taken in the same term
   concurrent: z.boolean().nullable(),
-  /** For other nodes: short description of the condition. */
+  // for other nodes: short description of the condition
   text: z.string().nullable(),
   kind: z.enum(OTHER_KINDS).nullable(),
-  /** For and / or nodes: ids of child nodes. */
+  // for and / or nodes: ids of child nodes
   children: z.array(z.string()),
 });
 
 const LlmOutputSchema = z.object({
-  /** Id of the root node, or null when the text states no prerequisite. */
+  // id of the root node, or null when the text states no prerequisite
   root: z.string().nullable(),
   nodes: z.array(NodeSchema),
 });
@@ -63,7 +61,7 @@ Rules:
 - Fields that don't apply to a node are null; "children" is empty for course and other nodes.`;
 
 export interface PrereqResolver {
-  /** Parses prerequisite text into an expression; null when the text has no prerequisite. */
+  // parses prerequisite text into an expression; null when the text has no prerequisite
   resolve(text: string, courseId: string): Promise<PrereqExpr | null>;
 }
 
@@ -84,7 +82,7 @@ export function createClaudePrereqResolver(
       const response = await client.beta.messages.parse({
         model: MODEL,
         max_tokens: 16000,
-        // Server-side fallback: if a safety classifier declines, the API retries on a fallback model.
+        // server-side fallback: if a safety classifier declines, the API retries on a fallback model.
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         output_config: { effort: "medium", format: betaZodOutputFormat(LlmOutputSchema) },
@@ -103,7 +101,7 @@ export function createClaudePrereqResolver(
   };
 }
 
-/** Rebuilds and validates the tree; throws if it's malformed or names courses absent from `source`. */
+// rebuilds and validates the tree. throws if it's malformed or names courses that aren't in `source`
 export function toExpr(out: LlmOutput, source: string): PrereqExpr | null {
   if (out.root === null) return null;
   const byId = new Map(out.nodes.map((n) => [n.id, n]));
@@ -143,11 +141,8 @@ export function toExpr(out: LlmOutput, source: string): PrereqExpr | null {
   return PrereqExprSchema.parse(build(out.root, new Set()));
 }
 
-/**
- * Fills in the prerequisite of a course the deterministic parser wasn't sure
- * about. Courses that are already confident (or have no prerequisite text) are
- * returned unchanged.
- */
+// fills in the prereq of a course the parser wasn't sure about. courses that are
+// already confident (or have no prereq text) come back unchanged
 export async function resolveCoursePrereq(course: Course, resolver: PrereqResolver): Promise<Course> {
   if (course.prereqConfident || !course.prereqText) return course;
   const prereq = await resolver.resolve(course.prereqText, course.id);

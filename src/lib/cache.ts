@@ -1,20 +1,18 @@
-/**
- * Minimal async key-value store. Two implementations share this interface:
- *   memoryStore()   - a Map in server memory (local dev and tests; lost on restart)
- *   supabaseStore() - the `kv` table in Supabase (src/lib/server/supabaseStore.ts)
- * services.ts picks Supabase when its env vars are set.
- */
+// tiny async key-value store. two implementations share this interface:
+//   memoryStore()   - a Map in server memory (local dev and tests, lost on restart)
+//   supabaseStore() - the `kv` table in supabase (src/lib/server/supabaseStore.ts)
+// services.ts picks supabase when its env vars are set
 export interface KeyValueStore {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
-  /** Writes only if `key` doesn't exist yet (atomically); returns whether it was written. */
+  // only writes if `key` isn't there yet (atomic), returns whether it wrote
   setIfAbsent(key: string, value: string): Promise<boolean>;
-  /** setIfAbsent for many keys in one round trip; existing keys are left unchanged. */
+  // setIfAbsent for a bunch of keys in one round trip, existing keys stay as they are
   setManyIfAbsent(entries: [string, string][]): Promise<void>;
   delete(key: string): Promise<void>;
-  /** Keys starting with `prefix`. */
+  // all the keys that start with `prefix`
   keys(prefix: string): Promise<string[]>;
-  /** [key, value] pairs for keys starting with `prefix`, in one round trip. */
+  // [key, value] pairs for keys that start with `prefix`, one round trip
   entries(prefix: string): Promise<[string, string][]>;
 }
 

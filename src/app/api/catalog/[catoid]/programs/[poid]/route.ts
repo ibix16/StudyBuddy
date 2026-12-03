@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { services } from "@/lib/server/services";
 
-/** Roadmap, derived requirements, and cached courses for one program. */
+// roadmap, requirements and cached courses for one program
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/catalog/[catoid]/programs/[poid]">) {
   const { importer, limiter } = services();
   const limited = await enforceRateLimit(request, "catalogRead", limiter);

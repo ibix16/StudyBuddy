@@ -7,11 +7,9 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { CourseId, StudentCourse } from "../catalog/types";
 import type { Season } from "../engine/planner";
 
-/**
- * Per-program student data in localStorage (temporary, until persistant storage).
- * Read through useSyncExternalStore so the server render and first client
- * render agree (empty state), then the saved data appears.
- */
+// per-program student data in localStorage (temporary, until there's real storage).
+// read through useSyncExternalStore so the server render and the first client render
+// match (empty state), then the saved data shows up
 export interface StudentState {
   courses: StudentCourse[];
   prefs: { maxUnits: number; majorFirst: boolean; startSeason: Season; startYear: number };
@@ -33,7 +31,7 @@ function read(programId: string): StudentState {
   try {
     raw = localStorage.getItem(keyFor(programId));
   } catch {
-    // Storage unavailable (private mode, blocked): behave as empty.
+    // storage unavailable (private mode, blocked): behave as empty.
   }
   const cached = snapshots.get(programId);
   if (cached && cached.raw === raw) return cached.state;
@@ -52,7 +50,7 @@ function write(programId: string, state: StudentState) {
   try {
     localStorage.setItem(keyFor(programId), JSON.stringify(state));
   } catch {
-    // Ignore quota / availability errors; the in-memory snapshot still updates below.
+    // ignore quota / availability errors; the in-memory snapshot still updates below.
     snapshots.set(programId, { raw: JSON.stringify(state), state });
   }
   listeners.forEach((l) => l());
@@ -73,7 +71,7 @@ export function useStudentState(programId: string) {
 
   const update = useCallback((fn: (s: StudentState) => StudentState) => write(programId, fn(read(programId))), [programId]);
 
-  /** Sets (or clears, with status null) the record for a course, optionally tied to a requirement. */
+  // sets (or clears, with status null) the record for a course, optionally tied to a requirement
   const setCourse = useCallback(
     (courseId: CourseId, status: StudentCourse["status"] | null, extra: { appliesTo?: string } = {}) =>
       update((s) => {

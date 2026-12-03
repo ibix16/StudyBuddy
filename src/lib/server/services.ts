@@ -6,15 +6,13 @@ import { CatalogStore } from "../catalog/store";
 import { memoryRateLimiter, type RateLimiter } from "./rateLimit";
 import { supabaseRateLimiter, supabaseStore } from "./supabaseStore";
 
-/**
- * Process-wide services for route handlers. The key-value store and rate limiter live on
- * globalThis, so they survive dev hot reloads; the services themselves are rebuilt when
- * this module reloads, so code changes take effect without restarting.
- *
- * Storage and rate-limit counters: Supabase when SUPABASE_URL and SUPABASE_SECRET_KEY are
- * set (persistent and shared by every server instance), otherwise in memory (local dev
- * without a database; reset on restart).
- */
+// process wide services for the route handlers. the kv store and rate limiter live on globalThis
+// so they survive dev hot reloads, the services themselves get rebuilt when this module reloads
+// so code changes show up without a restart.
+//
+// storage and rate limit counters: supabase when SUPABASE_URL and SUPABASE_SECRET_KEY are set
+// (persistent and shared by every server instance), otherwise memory (local dev without a
+// database, resets on restart)
 function supabaseEnv(): { url: string; key: string } | undefined {
   const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: key } = process.env;
   return url && key ? { url, key } : undefined;
@@ -39,7 +37,7 @@ export function services(): Services {
       console.warn("[rate-limit] IP_HASH_SECRET is not set: each server instance hashes IPs differently, so limits are per instance.");
     }
     const store = new CatalogStore(kv);
-    // The LLM prerequisite fallback is used only when an API key is configured.
+    // the LLM prerequisite fallback is used only when an API key is configured.
     const resolver = process.env.ANTHROPIC_API_KEY ? createClaudePrereqResolver({ cache: kv }) : undefined;
     cached = { store, importer: new ImportService(store, resolver), limiter };
   }

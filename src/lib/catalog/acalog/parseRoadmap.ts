@@ -3,12 +3,10 @@ import type { AnyNode, Element } from "domhandler";
 import { RoadmapSchema, type CourseRef, type Roadmap, type RoadmapSlot, type RoadmapTerm } from "../types";
 import { clean, courseRef, dedupe } from "./dom";
 
-/**
- * Parses a MyRoadmaps program page (preview_program.php, catoid=10) into a
- * Roadmap: Year N headings, term headings, and one slot per list item.
- *
- * Course references are read by `courseRef` (./dom), which handles every link form.
- */
+// parses a MyRoadmaps program page (preview_program.php, catoid=10) into a Roadmap:
+// "Year N" headings, term headings, and one slot per list item.
+//
+// course refs are read by `courseRef` (./dom), which handles every link form
 export function parseRoadmapPage(html: string): Roadmap {
   const $ = cheerio.load(html);
 
@@ -68,7 +66,7 @@ export function parseRoadmapPage(html: string): Roadmap {
 
 type Piece = { type: "text"; text: string } | { type: "course"; ref: CourseRef } | { type: "sup"; text: string };
 
-/** Flattens a list item into text / course / footnote pieces in document order. */
+// flattens a list item into text / course / footnote pieces in document order
 function pieces($: cheerio.CheerioAPI, node: AnyNode, out: Piece[] = []): Piece[] {
   for (const child of $(node).contents().toArray()) {
     if (child.type === "text") {
@@ -89,13 +87,11 @@ function pieces($: cheerio.CheerioAPI, node: AnyNode, out: Piece[] = []): Piece[
   return out;
 }
 
-/**
- * Walks the pieces with a small mode machine:
- *   main       courses become separate options (OR / "," / "/" all mean "any one of")
- *   bundle     "(or X and Y)" — courses inside become one combined option
- *   recommend  "[Recommended ...]" / "(recommend ...)" — suggestions, not options
- *   note       everything after "Note:"
- */
+// walks the pieces with a little mode machine:
+//   main       courses become separate options (OR / "," / "/" all mean "any one of")
+//   bundle     "(or X and Y)": courses inside become one combined option
+//   recommend  "[Recommended ...]" / "(recommend ...)": suggestions, not options
+//   note       everything after "Note:"
 type Mode = "main" | "bundle" | "recommend" | "note";
 
 function parseSlot($: cheerio.CheerioAPI, li: Element, id: string): RoadmapSlot {
@@ -123,7 +119,7 @@ function parseSlot($: cheerio.CheerioAPI, li: Element, id: string): RoadmapSlot 
       }
       continue;
     }
-    // Text: scan for mode switches in order.
+    // text: scan for mode switches in order.
     let text = p.text.replace(/\u00a0/g, " ");
     while (text) {
       if (mode === "note") {
@@ -181,7 +177,7 @@ function parseSlot($: cheerio.CheerioAPI, li: Element, id: string): RoadmapSlot 
   };
 }
 
-/** "GE Area D + US123" → [D, US123]; "GE Area C1 or C2" → [C1, C2]; "SJSU Studies Area R" → [R]. */
+// "GE Area D + US123" gives [D, US123], "GE Area C1 or C2" gives [C1, C2], "SJSU Studies Area R" gives [R]
 function parseGeAreas(label: string): string[] {
   const m = label.match(/^(?:GE|SJSU Studies)\s+Area\s+(.*?)(?:\s*\(|\s+\d+(?:\.\d+)?\s*unit|$)/i);
   if (!m) return [];

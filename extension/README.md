@@ -6,7 +6,7 @@ student's own browser (catalog.sjsu.edu blocks server-side fetching).
 ## Install
 1. Download the repo as a zip (https://github.com/ibix16/StudyBuddy/archive/refs/heads/main.zip) and unzip it,
    or use your clone of the repo.
-2. Chrome (or Edge / Brave) → `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select this `extension/` folder.
+2. In Chrome (or Edge / Brave), go to `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select this `extension/` folder.
 3. Open a program on catalog.sjsu.edu (MyRoadmaps catalog, e.g. `preview_program.php?catoid=10&poid=8855`).
 4. Click **Import to Roadmap Assistant** (bottom-right of the page).
 
@@ -14,9 +14,9 @@ By default the extension imports into the deployed app, https://study-buddy-thet
 
 ## Development
 Run the app with `npm run dev`, then open the extension's popup and set the App URL to
-`http://localhost:3000`. Clear the field to go back to the deployed app. Any other app URL
-must also be added to `host_permissions` in `manifest.json`. After editing the extension's
-files, click the reload icon on its card in `chrome://extensions`.
+`http://localhost:3000`, then click **Save**. Clear the field and save to go back to the deployed
+app. Any other app URL works too: Chrome asks you to allow it when you save. After editing the
+extension's files, click the reload icon on its card in `chrome://extensions`.
 
 ## How it works
 - `content.js` sends the rendered program page to `POST /api/import/program`, which answers with the

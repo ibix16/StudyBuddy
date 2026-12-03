@@ -9,6 +9,7 @@
     "https://study-buddy-theta-rose.vercel.app/*",
     "http://localhost:3000/*"
   ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {

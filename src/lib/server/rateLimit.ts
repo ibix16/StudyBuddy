@@ -1,26 +1,23 @@
 import "server-only";
 import { clientIpHash } from "./http";
 
-/**
- * Per-IP rate limiting with fixed time windows.
- *
- * On Vercel every request may run on a different server instance, so counters must live in
- * shared storage: in production the Supabase limiter (supabaseStore.ts, SQL function
- * `rate_limit_hit`) counts atomically in Postgres
- * Locally, without Supabase, counts are kept in memory
- * Clients are identified by a keyed hash of their IP (http.ts); set IP_HASH_SECRET
- * in production so every instance computes the same hash.
- */
+// per-IP rate limiting with fixed time windows.
+//
+// on vercel every request can run on a different server instance, so the counters have to live
+// in shared storage: in production that's the supabase limiter (supabaseStore.ts, SQL function
+// `rate_limit_hit`) which counts atomically in postgres. locally, without supabase, counts stay
+// in memory. clients are identified by a keyed hash of their IP (http.ts), set IP_HASH_SECRET
+// in production so every instance computes the same hash
 export interface RateLimitResult {
   allowed: boolean;
-  // Requests counted in the current window, including this one
+  // requests counted in the current window, including this one
   count: number;
-  // Seconds until the current window ends
+  // seconds until the current window ends
   retryAfter: number;
 }
 
 export interface RateLimiter {
-  // Counts one request against `bucket` in the current `windowSeconds` window
+  // counts one request against `bucket` in the current `windowSeconds` window
   hit(bucket: string, windowSeconds: number, limit: number): Promise<RateLimitResult>;
 }
 
@@ -33,13 +30,11 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/**
- * Limits per endpoint group, per client IP. Sized for real use:
- *   importProgram - a student imports one or two programs; the team pre-seeds a few dozen
- *   importCourse  - the extension sends about 20/min and at most 200 per run
- *   catalogRead   - onboarding polls the program list every 4 s (15/min per open tab)
- *   admin         - occasional manual fixes
- */
+// limits per endpoint group, per client IP. sized for real use:
+//   importProgram - a student imports one or two programs, the team pre-seeds a few dozen
+//   importCourse  - the extension sends about 20/min and at most 200 per run
+//   catalogRead   - onboarding polls the program list every 4 s (15/min per open tab)
+//   admin         - occasional manual fixes
 export const RATE_LIMITS = {
   importProgram: [
     { windowSeconds: HOUR, limit: 30 },
@@ -55,7 +50,7 @@ export const RATE_LIMITS = {
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
 
-// Fixed-window counters in this server's memory (local dev and tests)
+// fixed-window counters in this server's memory (local dev and tests)
 export function memoryRateLimiter(now: () => number = Date.now): RateLimiter {
   const windows = new Map<string, { start: number; count: number }>();
   return {
@@ -73,12 +68,9 @@ export function memoryRateLimiter(now: () => number = Date.now): RateLimiter {
   };
 }
 
-/**
- * Applies the named limits to this request. Returns a 429 response when a limit is exceeded,
- * or undefined to continue. If the limiter itself fails (e.g. the database is unreachable),
- * the request is allowed and the error logged, so an outage of the limiter doesn't take
- * the app down with it.
- */
+// applies the named limits to this request. gives back a 429 response when a limit is exceeded,
+// or undefined to keep going. if the limiter itself fails (like the database being unreachable)
+// the request is allowed and the error gets logged, so a limiter outage doesn't take the app down with it
 export async function enforceRateLimit(request: Request, name: RateLimitName, limiter: RateLimiter): Promise<Response | undefined> {
   const who = clientIpHash(request);
   for (const { windowSeconds, limit } of RATE_LIMITS[name]) {

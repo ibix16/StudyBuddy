@@ -1,26 +1,21 @@
-/**
- * Helpers for the 1st flow: the student names a major and catalog year,
- * we send them to the official catalog to find and import that roadmap, then
- * spot it once the extension has imported it.
- *
- * Nothing here knows which programs exist: program ids (poid) only come from
- * the catalog itself, via search results or a pasted link.
- */
+// helpers for the first-run flow. student picks a major + catalog year, we send them
+// to the catalog to find that roadmap, then notice when the extension has imported it.
+//
+// nothing in here knows which programs exist, poids only come from the catalog itself
+// (search results or a pasted link)
 
 export const CATALOG_ORIGIN = "https://catalog.sjsu.edu";
-/** The MyRoadmaps catalog, which holds every year's roadmaps. */
+// the MyRoadmaps catalog, which holds every year's roadmaps
 export const ROADMAPS_CATOID = 10;
-/** Earliest catalog year offered in the picker. */
+// earliest catalog year offered in the picker
 const FIRST_YEAR = 2018;
 
-/**
- * Where students download the importer extension: a zip of the public GitHub repo, whose
- * `extension/` folder they load with Chrome's "Load unpacked". Replace with the Chrome Web
- * Store listing if the extension is published there.
- */
+// where students download the importer extension: a zip of the public github repo, whose
+// `extension/` folder they load with chrome's "Load unpacked". swap in the chrome web
+// store listing if the extension ever gets published there
 export const EXTENSION_DOWNLOAD_URL = "https://github.com/ibix16/StudyBuddy/archive/refs/heads/main.zip";
 
-// Summary of an imported program, as returned by GET /api/catalog/programs. 
+// summary of an imported program, as returned by GET /api/catalog/programs. 
 export interface ProgramSummary {
   catoid: number;
   poid: number;
@@ -30,7 +25,17 @@ export interface ProgramSummary {
   catalogYear?: string;
 }
 
-// Catalog years, newest first. A new year ("2026-2027") appears each August.
+// the trimmed down version of a roadmap that the picker and the api send around
+export const toProgramSummary = ({ catoid, poid, title, name, degree, catalogYear }: ProgramSummary): ProgramSummary => ({
+  catoid,
+  poid,
+  title,
+  name,
+  degree,
+  catalogYear,
+});
+
+// catalog years, newest first. A new year ("2026-2027") appears each August.
 export function catalogYears(now = new Date()): string[] {
   const latest = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
   const out: string[] = [];
@@ -38,15 +43,13 @@ export function catalogYears(now = new Date()): string[] {
   return out;
 }
 
-/** The Google search query for a major's roadmap, e.g. "SJSU roadmap Computer Science 2024-2025". */
+// the Google search query for a major's roadmap, like "SJSU roadmap Computer Science 2024-2025"
 export function roadmapSearchQuery(major: string, year: string): string {
   return ["SJSU roadmap", major.trim(), year.trim()].filter(Boolean).join(" ");
 }
 
-/**
- * A Google search for the student's roadmap. The student opens the catalog.sjsu.edu
- * result for their year, where the importer extension runs.
- */
+// a google search for the student's roadmap. they open the catalog.sjsu.edu result for
+// thier year, which is where the importer extension runs
 export function roadmapSearchUrl(major: string, year: string): string {
   return `https://www.google.com/search?${new URLSearchParams({ q: roadmapSearchQuery(major, year) })}`;
 }
@@ -54,7 +57,7 @@ export function roadmapSearchUrl(major: string, year: string): string {
 export const programUrl = (catoid: number, poid: number) =>
   `${CATALOG_ORIGIN}/preview_program.php?catoid=${catoid}&poid=${poid}`;
 
-/** Reads catoid/poid from a pasted catalog program link, or returns undefined. */
+// reads catoid/poid from a pasted catalog program link, or returns undefined
 export function parseProgramUrl(input: string): { catoid: number; poid: number } | undefined {
   let url: URL;
   try {
@@ -70,7 +73,7 @@ export function parseProgramUrl(input: string): { catoid: number; poid: number }
 
 const norm = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
 
-/** Imported programs for this major and year (every degree, e.g. both BA and BS). */
+// imported programs for this major and year (every degree, like both BA and BS)
 export function findPrograms(programs: ProgramSummary[], major: string, year: string): ProgramSummary[] {
   const m = norm(major);
   if (!m) return [];

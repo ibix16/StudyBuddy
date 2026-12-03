@@ -44,13 +44,13 @@ export function Workspace({ bundle, initialTab }: { bundle: ProgramBundle; initi
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <Link href="/" className="text-sm text-neutral-500 hover:underline">
-        ← All programs
+        Back to all programs
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{program.name}</h1>
           <p className="text-sm text-neutral-500">
-            {roadmap.catalogYear} roadmap ·{" "}
+            {roadmap.catalogYear} roadmap |{" "}
             <a href={roadmap.sourceUrl} target="_blank" rel="noreferrer" className="underline">
               official page
             </a>
@@ -68,7 +68,7 @@ export function Workspace({ bundle, initialTab }: { bundle: ProgramBundle; initi
         <p className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
           {bundle.missingCodes.length} course page{bundle.missingCodes.length === 1 ? " hasn't" : "s haven't"} been imported, so
           their prerequisites are unknown: {bundle.missingCodes.slice(0, 8).join(", ")}
-          {bundle.missingCodes.length > 8 ? "…" : ""}. Run the importer extension on the program page to fetch them.
+          {bundle.missingCodes.length > 8 ? "..." : ""}. Run the importer extension on the program page to fetch them.
         </p>
       )}
 
@@ -97,7 +97,7 @@ export function Workspace({ bundle, initialTab }: { bundle: ProgramBundle; initi
       </div>
 
       <div className="mt-10 flex justify-between text-xs text-neutral-500">
-        <span>Advising aid only — confirm with an SJSU advisor and your official degree audit.</span>
+        <span>Advising aid only. Confirm with an SJSU advisor and your official degree audit.</span>
         <button onClick={() => confirm("Clear all your entries for this program?") && student.reset()} className="underline">
           Reset my entries
         </button>

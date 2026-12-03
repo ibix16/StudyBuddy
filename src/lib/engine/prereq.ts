@@ -2,21 +2,19 @@
 
 import type { CourseId, PrereqExpr } from "../catalog/types";
 
-/**
- * A course the student has taken (completed = passed) or is taking. Student grades
- * are not tracked, so a course's catalog `minGrade` is informational only.
- */
+// a course the student has taken (completed = passed) or is taking. grades aren't
+// tracked, so a course's catalog `minGrade` is just informational
 export type Taken = Record<string, never>;
 
 export interface PrereqResult {
   met: boolean;
-  /** Course ids that would need to be taken to satisfy the expression (first OR branch is suggested). */
+  // course ids that would need to be taken to satisfy the expression (first OR branch is suggested)
   missing: CourseId[];
-  /** Non-course conditions (consent, standing) the student should check themselves. */
+  // non-course conditions (consent, standing) the student should check themselves
   advisories: string[];
 }
 
-/** Anything that can say whether a course counts as taken; a Map works. */
+// anything that can say whether a course counts as taken; a Map works
 export interface TakenLookup {
   get(courseId: CourseId): Taken | undefined;
 }
@@ -42,7 +40,7 @@ export function evaluatePrereq(expr: PrereqExpr | null, taken: TakenLookup): Pre
       };
     }
     case "or": {
-      // Consent / unclassified branches need a human decision, so they never satisfy an OR
+      // consent / unclassified branches need a human decision, so they never satisfy an OR
       // on their own; placement, exam, major and standing branches do (with an advisory).
       const rs = expr.of.map((e) => ({ e, r: evaluatePrereq(e, taken) }));
       const branches = rs.filter(({ e }) => !needsDecision(e));
@@ -60,7 +58,7 @@ function needsDecision(e: PrereqExpr): boolean {
   return e.type === "other" && (!e.kind || e.kind === "consent" || e.kind === "condition");
 }
 
-/** Every course id referenced anywhere in the expression. */
+// every course id referenced anywhere in the expression
 export function referencedCourses(expr: PrereqExpr | null): CourseId[] {
   if (!expr) return [];
   if (expr.type === "course") return [expr.course];

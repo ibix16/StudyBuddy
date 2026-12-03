@@ -19,10 +19,10 @@ const FILL: Record<CourseStatus, { bg: string; border: string; text: string }> =
   blocked: { bg: "#fee2e2", border: "#dc2626", text: "#7f1d1d" },
 };
 
-/** Prerequisite DAG for the program's courses, laid out top-down with dagre. */
+// prereq graph for the program's courses, laid out top-down with dagre
 export function PrereqGraphView({ program, catalog, courses }: { program: Program; catalog: Catalog; courses: StudentCourse[] }) {
   const { nodes, edges } = useMemo(() => {
-    // Roots: required courses, plus the option the student took (or the first) for choices.
+    // roots: required courses, plus the option the student took (or the first) for choices.
     const taken = new Set(courses.map((c) => c.courseId));
     const roots = program.groups.flatMap((g) => {
       if (g.kind === "allOf") return g.courses;
@@ -74,7 +74,7 @@ export function PrereqGraphView({ program, catalog, courses }: { program: Progra
       id: `e${i}`,
       source: e.from,
       target: e.to,
-      label: e.minGrade ? `≥${e.minGrade}` : undefined,
+      label: e.minGrade ? `${e.minGrade} or better` : undefined,
       style: { stroke: "#a3a3a3" },
     }));
     return { nodes, edges };

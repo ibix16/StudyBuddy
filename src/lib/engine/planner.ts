@@ -17,7 +17,7 @@ export interface PlannedTerm {
 
 export interface Plan {
   terms: PlannedTerm[];
-  /** Courses that could not be placed, with the reason. */
+  // courses that could not be placed, with the reason
   unscheduled: { courseId: CourseId; reason: string }[];
 }
 
@@ -25,10 +25,8 @@ export function nextTerm(t: Term): Term {
   return t.season === "Fall" ? { season: "Spring", year: t.year + 1 } : { season: "Fall", year: t.year };
 }
 
-/**
- * Length of the longest chain of `toPlan` courses that depend on each course.
- * Courses that unlock long chains get scheduled first.
- */
+// length of the longest chain of `toPlan` courses that depend on each course.
+// courses that unlock long chains get scheduled first
 export function criticalPathLengths(toPlan: CourseId[], catalog: Catalog): Map<CourseId, number> {
   const set = new Set(toPlan);
   const dependents = new Map<CourseId, CourseId[]>();
@@ -51,7 +49,7 @@ export function criticalPathLengths(toPlan: CourseId[], catalog: Catalog): Map<C
   return memo;
 }
 
-/** Lower bound on semesters remaining: the longer of the prereq chain and the unit load. */
+// lower bound on semesters remaining: the longer of the prereq chain and the unit load
 export function estimateSemesters(toPlan: CourseId[], catalog: Catalog, maxUnits: number) {
   const chain = Math.max(0, ...criticalPathLengths(toPlan, catalog).values());
   const units = toPlan.reduce((sum, id) => sum + (catalog.get(id)?.units ?? 3), 0);
@@ -59,13 +57,11 @@ export function estimateSemesters(toPlan: CourseId[], catalog: Catalog, maxUnits
   return { semesters: Math.max(chain, byUnits), chain, byUnits, units };
 }
 
-/**
- * Greedy list scheduler. Each term takes eligible courses (prereqs met by
- * earlier terms, offered that season) in priority order until the unit cap.
- * Priority: student priorities, then critical-path length, then the roadmap's
- * suggested term (when `order` is given), then major before GE (when `isMajor`
- * is given), then course id for stable output.
- */
+// greedy list scheduler. each term takes eligible courses (prereqs met by earlier
+// terms, offered that season) in priority order until the unit cap. priority is:
+// student priorities, then critical-path length, then the roadmap's suggested term
+// (when `order` is given), then major before GE (when `isMajor` is given), then
+// course id so the output is stable
 export function planSemesters(
   toPlan: CourseId[],
   catalog: Catalog,
@@ -92,7 +88,7 @@ export function planSemesters(
   const pending = new Set(toPlan.filter((id) => !done.has(id)));
   const unscheduled: Plan["unscheduled"] = [];
 
-  // Unverified prerequisites (prereqConfident=false) only order courses within the plan:
+  // unverified prerequisites (prereqConfident=false) only order courses within the plan:
   // prerequisites outside it are assumed met rather than making a course unschedulable.
   const unverified = (id: CourseId) => catalog.get(id)?.prereqConfident === false;
   const lenient = (base: Map<CourseId, Taken>): TakenLookup => ({
@@ -101,7 +97,7 @@ export function planSemesters(
   const met = (id: CourseId, base: Map<CourseId, Taken>) =>
     evaluatePrereq(catalog.get(id)?.prereq ?? null, unverified(id) ? lenient(base) : base).met;
 
-  // Courses whose prereqs can never be met from completed + planned courses.
+  // courses whose prereqs can never be met from completed + planned courses.
   for (const id of pending) {
     if (unverified(id)) continue;
     const reachable = new Map(done);
@@ -129,7 +125,7 @@ export function planSemesters(
     for (const id of eligible) {
       const u = catalog.get(id)?.units ?? 3;
       if (units + u > prefs.maxUnits) {
-        // A single course larger than the cap still has to go somewhere.
+        // a single course larger than the cap still has to go somewhere.
         if (chosen.length === 0 && u > prefs.maxUnits) { chosen.push(id); units += u; break; }
         continue;
       }
@@ -142,18 +138,16 @@ export function planSemesters(
   }
 
   for (const id of pending) unscheduled.push({ courseId: id, reason: "Could not be placed within the planning horizon" });
-  // Trim trailing empty terms (e.g. waiting on a Fall-only course is fine, but not at the end).
+  // trim trailing empty terms (e.g. waiting on a Fall-only course is fine, but not at the end).
   while (terms.length && terms[terms.length - 1].courses.length === 0) terms.pop();
   return { terms, unscheduled };
 }
 
 const SEASON_ORDER = { Winter: 0, Spring: 1, Summer: 2, Fall: 3 } as const;
 
-/**
- * Position of each course / slot in the roadmap (0 = earliest term), for use
- * as the planner's `order` option. Fall comes before Spring within a roadmap
- * year, since roadmap years start in Fall.
- */
+// position of each course / slot in the roadmap (0 = earliest term), used as the
+// planner's `order` option. fall comes before spring within a roadmap year since
+// roadmap years start in fall
 export function suggestedOrder(program: Program): Map<string, number> {
   const pos = (g: RequirementGroup) => {
     if (!g.suggestedTerm) return Number.MAX_SAFE_INTEGER;

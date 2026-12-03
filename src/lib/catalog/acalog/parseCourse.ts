@@ -4,21 +4,19 @@ import { parsePrereqText } from "../prereqParser";
 import { CourseSchema, normalizeCourseId, type Course, type CourseRef } from "../types";
 import { clean, courseRef, dedupe } from "./dom";
 
-/**
- * Parses a course page (preview_course_nopop.php). The body is a flat run of
- * nodes after <h1 id="course_preview_title">:
- *
- *   <hr> <em>3</em> <em>units</em> <br> description...
- *   <strong>Prerequisite(s):</strong> ...  <strong>Corequisite(s):</strong> ...
- *   <strong>Grading:</strong> ...  <hr>  (footer links)
- *
- * so we walk siblings until the closing <hr>, starting a new section at each
- * "<strong>Label:</strong>".
- */
+// parses a course page (preview_course_nopop.php). the body is a flat run of
+// nodes after <h1 id="course_preview_title">:
+//
+//   <hr> <em>3</em> <em>units</em> <br> description...
+//   <strong>Prerequisite(s):</strong> ...  <strong>Corequisite(s):</strong> ...
+//   <strong>Grading:</strong> ...  <hr>  (footer links)
+//
+// so we walk the siblings until the closing <hr> and start a new section at each
+// "<strong>Label:</strong>"
 export function parseCoursePage(html: string, ids?: { catoid: number; coid: number }): Course {
   const $ = cheerio.load(html);
 
-  // The page's "add to favorites" link carries its ids, but it isn't present on every
+  // the page's "add to favorites" link carries its ids, but it isn't present on every
   // response, so callers that know the ids (the importer built the URL) pass them in.
   const own = html.match(/portfolio_nopop\.php\?catoid=(\d+)&(?:amp;)?add=1&(?:amp;)?coid=(\d+)/);
   const catoid = own ? Number(own[1]) : ids?.catoid;
@@ -62,7 +60,7 @@ export function parseCoursePage(html: string, ids?: { catoid: number; coid: numb
       }
       const ref = courseRef($, el);
       if (ref) current.refs.push(ref);
-      // Links inside other elements (rare) are still collected.
+      // links inside other elements (rare) are still collected.
       else $(el).find("a, span.acalog-permalink-inactive").each((_, n) => {
         const r = courseRef($, n);
         if (r) current.refs.push(r);
@@ -73,12 +71,12 @@ export function parseCoursePage(html: string, ids?: { catoid: number; coid: numb
     }
   }
 
-  // Body = "<units> units\n<description>"
-  const body = sections.get("body")!.text.replace(/ /g, " ").trim();
+  // body = "<units> units\n<description>"
+  const body = sections.get("body")!.text.replace(/\u00a0/g, " ").trim();
   const units = body.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*units?/i);
   const description = clean(units ? body.slice(units[0].length) : body);
 
-  // A labeled section ends at the first blank line; anything after it is a free-form note
+  // a labeled section ends at the first blank line; anything after it is a free-form note
   // (e.g. "Cross-listed with CS 42.").
   const notes: string[] = [];
   for (const [key, sec] of sections) {
@@ -114,7 +112,7 @@ export function parseCoursePage(html: string, ids?: { catoid: number; coid: numb
   });
 }
 
-/** "Prerequisite(s)" → "prerequisite", "Pre/Corequisite(s)" → "pre/corequisite". */
+// "Prerequisite(s)" becomes "prerequisite", "Pre/Corequisite(s)" becomes "pre/corequisite"
 function sectionKey(label: string): string {
   return label.toLowerCase().replace(/\(s\)$/, "").replace(/s$/, "").trim();
 }

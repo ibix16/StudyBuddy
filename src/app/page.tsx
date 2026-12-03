@@ -2,9 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Onboarding } from "@/components/Onboarding";
-import type { ProgramSummary } from "@/lib/onboarding";
+import { toProgramSummary } from "@/lib/onboarding";
 import { services } from "@/lib/server/services";
-
 
 // static components of landing page
 export default function Home() {
@@ -48,20 +47,13 @@ export default function Home() {
 }
 
 
-// Start() function ---> dynamic component of landing page 
+// start() function ---> dynamic component of landing page 
 //    it's rendered on demand for each request, query's server in-memory Map for stored catalogs
 
 // start function calls listRoadmaps() 
 async function Start() {
   await connection(); // imported programs change at runtime; never prerender
-  const programs: ProgramSummary[] = (await services().store.listRoadmaps()).map((r) => ({
-    catoid: r.catoid,
-    poid: r.poid,
-    title: r.title,
-    name: r.name,
-    degree: r.degree,
-    catalogYear: r.catalogYear,
-  }));
+  const programs = (await services().store.listRoadmaps()).map(toProgramSummary);
   return (
     <>
       <Onboarding initialPrograms={programs} />

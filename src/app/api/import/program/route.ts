@@ -2,10 +2,8 @@ import { services } from "@/lib/server/services";
 import { clientIpHash, HtmlBody, importErrorResponse, readJson } from "@/lib/server/http";
 import { enforceRateLimit } from "@/lib/server/rateLimit";
 
-/**
- * Body: { html } of a MyRoadmaps program page. Returns the program's courses and which are missing.
- * A program that is already stored is never overwritten; the stored copy is returned (alreadyImported: true).
- */
+// body: { html } of a MyRoadmaps program page. gives back the program's courses and which ones are missing.
+// a program that's already stored never gets overwritten, you get the stored copy back (alreadyImported: true)
 export async function POST(request: Request) {
   const { importer, limiter } = services();
   const limited = await enforceRateLimit(request, "importProgram", limiter);

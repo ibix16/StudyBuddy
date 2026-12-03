@@ -17,11 +17,9 @@ export interface PrereqGraph {
   edges: GraphEdge[];
 }
 
-/**
- * Builds the prerequisite DAG for `roots` and everything they transitively
- * require. Edges point prerequisite -> course. An OR inside a prerequisite
- * becomes a junction node so the UI can show "one of these".
- */
+// builds the prereq graph for `roots` and everything they need, all the way down.
+// edges point prerequisite -> course. an OR inside a prereq becomes a junction node
+// so the UI can show "one of these"
 export function buildPrereqGraph(roots: CourseId[], catalog: Catalog): PrereqGraph {
   const nodes = new Map<string, GraphNode>();
   const edges: GraphEdge[] = [];
@@ -69,7 +67,7 @@ export function buildPrereqGraph(roots: CourseId[], catalog: Catalog): PrereqGra
   return { nodes: [...nodes.values()], edges };
 }
 
-/** Returns one cycle (as node ids) if the graph has any; catalog data errors show up here. */
+// returns one cycle (as node ids) if the graph has any; catalog data errors show up here
 export function findCycle(graph: PrereqGraph): string[] | null {
   const out = new Map<string, string[]>();
   for (const e of graph.edges) out.set(e.from, [...(out.get(e.from) ?? []), e.to]);

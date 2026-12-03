@@ -2,21 +2,19 @@ import type * as cheerio from "cheerio";
 import type { AnyNode, Element } from "domhandler";
 import type { CourseRef } from "../types";
 
-/** Collapses whitespace (incl. nbsp / zero-width space) and tidies space before punctuation. */
+// collapses whitespace (nbsp and zero-width space too) and fixes spacing before punctuation
 export function clean(s: string): string {
-  return s.replace(/[ ​]/g, " ").replace(/\s+/g, " ").replace(/\s+([,.)\]])/g, "$1").trim();
+  return s.replace(/[\u00a0\u200b]/g, " ").replace(/\s+/g, " ").replace(/\s+([,.)\]])/g, "$1").trim();
 }
 
 const CODE_RE = /^([A-Z]{2,6})\s+(\d{1,3}[A-Z]{0,3})\b\s*(?:-\s*(.+))?$/;
 
-/**
- * Reads a course reference from a link or an inactive-permalink span, in any
- * of the forms Acalog renders:
- *   <a href="preview_course_nopop.php?...&coid=N">CS 46A - Title</a>
- *   <a href="#tt841" onclick="...coid=N...">PHYS 50</a>                 (tooltip link)
- *   <a href="#..." onclick="showCatalogData('10', '3', 'N', ...)">      (expanded inline when saved)
- *   <span class="acalog-permalink-inactive">CS 42X</span>              (no coid)
- */
+// reads a course reference from a link or an inactive-permalink span, in any of
+// the forms acalog renders:
+//   <a href="preview_course_nopop.php?...&coid=N">CS 46A - Title</a>
+//   <a href="#tt841" onclick="...coid=N...">PHYS 50</a>                 (tooltip link)
+//   <a href="#..." onclick="showCatalogData('10', '3', 'N', ...)">      (expanded inline when saved)
+//   <span class="acalog-permalink-inactive">CS 42X</span>              (no coid)
 export function courseRef($: cheerio.CheerioAPI, node: AnyNode): CourseRef | null {
   if (node.type !== "tag") return null;
   const el = node as Element;

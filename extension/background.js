@@ -1,11 +1,11 @@
-// Sends import requests from the content script to the app's API. Running the
+// sends import requests from the content script to the app's API. Running the
 // request here (with host_permissions) avoids CORS from the catalog page origin.
 
 // sends program page to POST /api/import/program
 //  fetches any missing course pages one every 3 seconds and sends them to POST /api/import/course.
 
-// The deployed app. The popup can point the extension elsewhere (e.g. http://localhost:3000
-// while developing); any other origin must also be listed in manifest.json host_permissions.
+// the deployed app. the popup can point the extension somewhere else (like http://localhost:3000
+// while developing), Chrome asks the user for permission when they save a new url there
 const DEFAULT_API = "https://study-buddy-theta-rose.vercel.app";
 
 async function apiBase() {
@@ -14,11 +14,17 @@ async function apiBase() {
 }
 
 async function post(path, payload) {
-  const res = await fetch(`${await apiBase()}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  const base = await apiBase();
+  let res;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(`Can't reach the app at ${base}. Is it running, and is the URL saved in the extension popup?`);
+  }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(body.error || `HTTP ${res.status}`);

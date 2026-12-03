@@ -1,16 +1,17 @@
-// Runs on catalog.sjsu.edu program pages only. Adds an "Import" button that:
+// runs on catalog.sjsu.edu program pages only. Adds an "Import" button that:
 //   1. sends the already rendered program page to this app,
 //   2. fetches each course page the app is missing, one at a time, at a slow
 //      pace, and sends it to the app; prerequisite courses those pages link to
 //      are queued too.
-// Requests to catalog.sjsu.edu go out from this tab, so they use the visitor's
+// requests to catalog.sjsu.edu go out from this tab, so they use the visitor's
 // normal session. Never call /ajax/ endpoints (disallowed by robots.txt).
 
 (() => {
   const DELAY_MS = 3000; // pause between catalog requests
   const MAX_PAGES = 200; // safety cap per import
   const MAX_CONSECUTIVE_FAILURES = 3; // give up if the app keeps rejecting pages
-  const MAX_RATE_LIMIT_WAIT_S = 120; // wait out short rate limits; stop for longer ones (e.g. a daily cap)
+  const MAX_RATE_LIMIT_WAIT_S = 120; // wait out short rate limits, stop for longer ones (a daily cap)
+  const CHALLENGE_MESSAGE = "the catalog asked for verification. Reload this page and try again; progress is kept.";
 
   const own = document.documentElement.outerHTML.match(/portfolio\.php\?catoid=(\d+)&(?:amp;)?add=1&(?:amp;)?poid=(\d+)/);
   if (!own || !document.getElementById("acalog-page-title")) return;
@@ -36,52 +37,38 @@
   });
   ui.cancel.addEventListener("click", () => (cancelled = true));
 
-
-
   async function runImport() {
-    ui.status("Sending program…");
+    ui.status("Sending program...");
     const program = await send("importProgram", { html: document.documentElement.outerHTML });
     const queue = [...program.missing];
-    const seen = new Set(queue);
+    const seen = new Set(queue); // everything queued so far, used as the progress total
     let done = 0;
     let lowConfidence = 0;
+    let shown = 0; // the bar only moves forward even when new prereqs get queued
     const failed = [];
     let failStreak = 0;
 
     while (queue.length && !cancelled && done < MAX_PAGES) {
       const coid = queue.shift();
-      ui.status(`Importing courses: ${done}/${done + queue.length + 1}`);
-      ui.progress(done / (done + queue.length + 1));
+      ui.status(`Importing courses: ${done}/${seen.size}`);
+      shown = Math.max(shown, done / seen.size);
+      ui.progress(shown);
 
-      const res = await fetch(`/preview_course_nopop.php?catoid=${catoid}&coid=${coid}`, { credentials: "same-origin" });
-      const html = await res.text();
-      if (res.status === 202 || html.length < 1000) {
-        // bot challenge instead of content (the session needs a normal page load)
-        throw new Error("the catalog asked for verification.");
-      }
       let result;
-      for (;;) {
-        try {
-          result = await send("importCourse", { html, catoid, coid });
-          failStreak = 0;
-          break;
-        } catch (e) {
-          if (e.retryAfter) {
-            // Rate limited: wait as long as the app asks, then retry the same course.
-            // Long waits (a daily cap) stop the import instead; progress is kept for the next run.
-            if (e.retryAfter > MAX_RATE_LIMIT_WAIT_S) throw new Error(`${e.message} Progress is kept; run the import again later.`);
-            await waitWithCountdown(e.retryAfter, done, queue.length + 1);
-            if (cancelled) break;
-            continue;
-          }
-          // Skip this course; stop only if every page is failing (likely an app problem).
-          failed.push(coid);
-          console.warn(`[Roadmap Assistant] course ${coid} not imported:`, e.message);
-          if (++failStreak >= MAX_CONSECUTIVE_FAILURES) throw e;
-          break;
-        }
+      let skipped = false;
+      try {
+        const html = await fetchCoursePage(coid);
+        result = await importCourse(html, coid, done, queue.length + 1);
+        failStreak = 0;
+      } catch (e) {
+        if (e.fatal) throw e;
+        // skip this course, only stop if every page keeps failing (probably an app problem)
+        skipped = true;
+        failed.push(coid);
+        console.warn(`[Roadmap Assistant] course ${coid} not imported:`, e.message);
+        if (++failStreak >= MAX_CONSECUTIVE_FAILURES) throw e;
       }
-      if (cancelled && !result) break; // cancelled while waiting out a rate limit
+      if (cancelled && !result && !skipped) break; // cancelled while waiting out a rate limit
       if (result) {
         if (!result.prereqConfident) lowConfidence++;
         for (const next of result.missing) {
@@ -97,17 +84,51 @@
 
     ui.progress(1);
     const imported = done - failed.length;
-    const skipped = failed.length ? ` (${failed.length} skipped; see console)` : "";
-    const summary = `${program.title}: imported ${imported} course${imported === 1 ? "" : "s"}${skipped}`;
+    const skippedNote = failed.length ? ` (${failed.length} skipped; see console)` : "";
+    const summary = `${program.title}: imported ${imported} course${imported === 1 ? "" : "s"}${skippedNote}`;
     if (cancelled) ui.status(`${summary} (cancelled; run again to continue).`, "warn");
     else if (queue.length) ui.status(`${summary}; stopped at the ${MAX_PAGES}-page limit, run again to continue.`, "warn");
     else ui.status(`${summary}. Done!${lowConfidence ? ` ${lowConfidence} prerequisite(s) need review.` : ""}`, "ok");
   }
 
-  /** Waits `seconds`, showing a countdown; returns early if the import is cancelled. */
+  // returns the course page html. a normal failure (network, 404) throws and that course
+  // gets skipped, a bot challenge throws with fatal set so the whole import stops
+  async function fetchCoursePage(coid) {
+    const res = await fetch(`/preview_course_nopop.php?catoid=${catoid}&coid=${coid}`, { credentials: "same-origin" });
+    if (res.status === 202) throw fatalError(CHALLENGE_MESSAGE);
+    if (!res.ok) throw new Error(`catalog returned HTTP ${res.status}`);
+    const html = await res.text();
+    // bot challenge instead of content (the session needs a normal page load)
+    if (html.length < 1000) throw fatalError(CHALLENGE_MESSAGE);
+    return html;
+  }
+
+  // sends one course page to the app. if the app says slow down (429) wait as long as it asks
+  // and retry the same course. long waits (a daily cap) stop the import instead, progress is
+  // kept for the next run. returns undefined if the import was cancelled during the wait
+  async function importCourse(html, coid, done, remaining) {
+    for (;;) {
+      try {
+        return await send("importCourse", { html, catoid, coid });
+      } catch (e) {
+        if (!e.retryAfter) throw e;
+        if (e.retryAfter > MAX_RATE_LIMIT_WAIT_S) throw fatalError(`${e.message} Progress is kept; run the import again later.`);
+        await waitWithCountdown(e.retryAfter, done, remaining);
+        if (cancelled) return undefined;
+      }
+    }
+  }
+
+  function fatalError(message) {
+    const e = new Error(message);
+    e.fatal = true;
+    return e;
+  }
+
+  // waits `seconds` and shows a countdown, bails early if the import gets cancelled
   async function waitWithCountdown(seconds, done, remaining) {
     for (let left = seconds; left > 0 && !cancelled; left--) {
-      ui.status(`Importing courses: ${done}/${done + remaining}. StudyBuddy asked to slow down; continuing in ${left}s…`, "warn");
+      ui.status(`Importing courses: ${done}/${done + remaining}. StudyBuddy asked to slow down; continuing in ${left}s...`, "warn");
       await sleep(1000);
     }
   }
@@ -131,7 +152,7 @@
     return new Promise((r) => setTimeout(r, ms));
   }
 
-  /** Floating panel in a shadow root so catalog CSS can't affect it (and vice versa). */
+  // floating panel in a shadow root so the catalog's css can't touch it (and the other way around)
   function mountPanel() {
     const host = document.createElement("div");
     host.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647";

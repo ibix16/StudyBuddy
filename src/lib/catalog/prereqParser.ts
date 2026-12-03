@@ -1,10 +1,8 @@
-/**
- * Deterministic parser for catalog prerequisite prose. It handles the common
- * shapes ("A and B", "A, B, or C", parentheses, "; or instructor consent",
- * subject carry-over like "MATH 30 or 30P", a trailing minimum grade).
- * Anything it can't resolve unambiguously comes back with confident=false
- * so the caller can send the text to the LLM fallback.
- */
+// deterministic parser for catalog prereq text. handles the usual shapes
+// ("A and B", "A, B, or C", parentheses, "; or instructor consent", subject
+// carry-over like "MATH 30 or 30P", a trailing minimum grade). anything it can't
+// resolve cleanly comes back with confident=false so the caller can send the text
+// to the LLM fallback
 
 import { normalizeCourseId, type OtherKind, type PrereqExpr } from "./types";
 
@@ -32,7 +30,7 @@ const OTHER_PATTERNS: [RegExp, string, OtherKind][] = [
 
 const GRADE_RE = /grade of "?([A-D][+-]?)"? or better|"?([A-D][+-]?)"? or better/i;
 
-/** Prose the token grammar can't express (conditionals, waivers); always sent to the LLM. */
+// prose the token grammar can't express (conditionals, waivers); always sent to the LLM
 const NEEDS_LLM_RE = /\bif\b|\bunless\b|\bwaive/i;
 
 export function parsePrereqText(raw: string | undefined | null): ParseResult {
@@ -61,8 +59,8 @@ export function parsePrereqText(raw: string | undefined | null): ParseResult {
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let lastSubject: string | null = null;
-  // Course ("CS 46B", "MATH30P"), bare number after a subject ("or 30P"), connectives, punctuation.
-  // Bare numbers only count right after a connective, so "6 units" isn't read as a course.
+  // course ("CS 46B", "MATH30P"), bare number after a subject ("or 30P"), connectives, punctuation.
+  // bare numbers only count right after a connective, so "6 units" isn't read as a course.
   const re = /\b([A-Z]{2,6})\s?(\d{1,3}[A-Z]{0,2})\b|(?<=(?:\b[Aa]nd|\b[Oo]r|,)\s{1,3})(\d{1,3}[A-Z]{0,2})\b|\b([Aa]nd|[Oo]r)\b|([,;()])/g;
   const others = OTHER_PATTERNS.flatMap(([pat, label, kind]) => {
     const m = pat.exec(text);
@@ -90,7 +88,7 @@ function tokenize(text: string): Token[] {
     }
   }
   raw.sort((a, b) => a.index - b.index);
-  // Note connectives preceded by ignored prose ("; Computer Science or Software
+  // note connectives preceded by ignored prose ("; Computer Science or Software
   // Engineering majors only"): after a ";" they belong to the prose, not the clause.
   raw.forEach(({ index, tok }, i) => {
     if (tok.t === "and" || tok.t === "or") tok.afterWords = i > 0 && /\w/.test(text.slice(raw[i - 1].end, index));
@@ -99,7 +97,7 @@ function tokenize(text: string): Token[] {
   return dropDanglingConnectives(tokens);
 }
 
-/** Removes connectives that don't sit between two operands (e.g. from ignored prose). */
+// removes connectives that don't sit between two operands (like from ignored prose)
 function dropDanglingConnectives(tokens: Token[]): Token[] {
   const isOperandEnd = (t?: Token) => t && (t.t === "course" || t.t === "other" || t.t === "rparen");
   const out: Token[] = [];
@@ -117,7 +115,7 @@ function dropDanglingConnectives(tokens: Token[]): Token[] {
     }
     out.push(tok);
   }
-  // Connectives left hanging before ";", ")" or the end (e.g. after "a major of X, Y, or Z;").
+  // connectives left hanging before ";", ")" or the end (e.g. after "a major of X, Y, or Z;").
   const dangling = (t: Token) => ["and", "or", "comma"].includes(t.t);
   for (let i = out.length - 1; i >= 0; i--) {
     const next = out[i + 1];
@@ -129,7 +127,7 @@ function dropDanglingConnectives(tokens: Token[]): Token[] {
 
 type State = { pos: number; ambiguous: boolean };
 
-/** Top level: semicolon-separated clauses; "; or X" joins as OR, otherwise AND. */
+// top level: clauses seperated by semicolons. "; or X" joins as OR, otherwise AND
 function parseSemis(tokens: Token[], s: State): PrereqExpr {
   let left = parseList(tokens, s);
   while (tokens[s.pos]?.t === "semi") {
@@ -141,11 +139,9 @@ function parseSemis(tokens: Token[], s: State): PrereqExpr {
   return left;
 }
 
-/**
- * A run of operands separated by and/or/commas. Commas take the type of the
- * list's explicit connective ("A, B, or C"). Mixing and/or without parentheses
- * is ambiguous; we bind "or" tighter (the usual catalog reading) and flag it.
- */
+// a run of operands separated by and/or/commas. commas take the type of the list's
+// explicit connective ("A, B, or C"). mixing and/or with no parentheses is
+// ambiguous, so "or" binds tighter (the usual catalog reading) and we flag it
 function parseList(tokens: Token[], s: State): PrereqExpr {
   const operands: PrereqExpr[] = [parseAtom(tokens, s)];
   const seps: ("and" | "or" | "comma")[] = [];
@@ -162,7 +158,7 @@ function parseList(tokens: Token[], s: State): PrereqExpr {
   const commaAs: "and" | "or" = explicit.size === 1 ? [...explicit][0] as "and" | "or" : "and";
   const resolved = seps.map((x) => (x === "comma" ? commaAs : x));
 
-  // Group consecutive OR-joined operands, then AND the groups.
+  // group consecutive OR-joined operands, then AND the groups.
   const andParts: PrereqExpr[] = [];
   let orRun: PrereqExpr[] = [operands[0]];
   resolved.forEach((sep, i) => {

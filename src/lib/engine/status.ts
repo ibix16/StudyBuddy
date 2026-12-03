@@ -16,20 +16,18 @@ export interface CourseStatusInfo {
 export interface GroupStatus {
   group: RequirementGroup;
   satisfied: boolean;
-  /** Progress toward the group: courses (allOf/chooseN) or units (units). */
+  // progress toward the group: courses (allOf/chooseN) or units (units)
   progress: { done: number; needed: number };
   courses: CourseStatusInfo[];
-  /** Courses whose credit this group actually used. */
+  // courses whose credit this group actually used
   counted: CourseId[];
 }
 
 
 
-/**
- * Lists courses that count toward prerequisites: completed (= passed) and in
- * progress (tentatively). Planned courses do not count. Grades are not tracked,
- * so any grade still stored from older versions is ignored.
- */
+// lists the courses that count toward prereqs: completed (= passed) and in progress
+// (tentatively). planned courses don't count. grades aren't tracked, so any grade still
+// stored from older versions is ignored
 export function takenMap(student: StudentCourse[]): Map<CourseId, Taken> {
   const m = new Map<CourseId, Taken>();
   for (const s of student) {
@@ -54,7 +52,7 @@ export function courseStatus(courseId: CourseId, catalog: Catalog, student: Stud
 
   // if prereq not met & we are not confident on text --> do not block 
   if (!r.met && course && !course.prereqConfident) {
-    // The prerequisite text wasn't fully understood (e.g. conditionals, waivers): advise, don't block.
+    // the prerequisite text wasn't fully understood (e.g. conditionals, waivers): advise, don't block.
     const advisory = `Unverified prerequisites (check the catalog): ${r.missing.join(", ")}`;
     return { courseId, status: record?.status === "planned" ? "planned" : "available", missingPrereqs: [], advisories: [advisory, ...r.advisories] };
   }
@@ -62,7 +60,7 @@ export function courseStatus(courseId: CourseId, catalog: Catalog, student: Stud
   return { courseId, status, missingPrereqs: r.missing, advisories: r.advisories };
 }
 
-/** Stand-in planner ids for unfilled GE / elective placeholders: "slot:<groupId>". */
+// stand-in planner ids for unfilled GE / elective placeholders: "slot:<groupId>"
 export const SLOT_PREFIX = "slot:";
 export const isSlotId = (id: CourseId) => id.startsWith(SLOT_PREFIX);
 
@@ -72,13 +70,12 @@ const KIND_ORDER: Record<RequirementGroup["kind"], number> = {
 
 
 
-/**
- * Classifies every requirement group.
- *
- * Each completed / in-progress record is one credit that fills at most one
- * group. A record with `appliesTo` is reserved for that group. 
- * Unassigned credits fill groups from least to most flexible: allOf, oneOf, chooseN, units; 
- */
+// classifies every requirement group.
+//
+// each completed / in-progress record is one credit that fills at most one
+// group. a record with `appliesTo` is reserved for that group. unassigned credits
+// fill groups from least to most flexible: allOf, oneOf, chooseN, units.
+// placeholders only take assigned courses
 export function classifyProgram(program: Program, catalog: Catalog, student: StudentCourse[]): GroupStatus[] {
   const taken = takenMap(student);
   const pool = new Map<CourseId, number>();
@@ -89,7 +86,7 @@ export function classifyProgram(program: Program, catalog: Catalog, student: Stu
     else pool.set(s.courseId, (pool.get(s.courseId) ?? 0) + 1);
   }
 
-  /** Takes one credit for `id`, preferring one reserved for this group. */
+  // takes one credit for `id`, preferring one reserved for this group
   const take = (groupId: string, id: CourseId): boolean => {
     const mine = reserved.get(groupId);
     const i = mine?.indexOf(id) ?? -1;
@@ -153,24 +150,22 @@ const RANK: Record<CourseStatus, number> = { planned: 0, available: 1, blocked: 
 
 
 
-/**
- * What is still left to plan: real course ids for course requirements (the
- * most reachable option for oneOf / choose groups) and a `slot:<groupId>` id for
- * every unfilled placeholder. Pair with `withSlots` so the planner knows their units.
- */
+// what's still left to plan: real course ids for course requirements (the most
+// reachable option for oneOf / choose groups) and a `slot:<groupId>` id for every
+// unfilled placeholder. use with `withSlots` so the planner knows their units
 export function remainingCourses(groups: GroupStatus[], catalog: Catalog): CourseId[] {
   const out: CourseId[] = [];
   for (const g of groups) {
     if (g.satisfied) continue;
     const statusOf = new Map(g.courses.map((c) => [c.courseId, c.status]));
-    // Open = this group didn't get credit for it 
+    // open = this group didn't get credit for it 
     const open = (id: CourseId) => !g.counted.includes(id);
     switch (g.group.kind) {
       case "allOf":
         out.push(...g.group.courses.filter(open));
         break;
       case "oneOf": {
-        // Cheapest option: fewest open courses, then most reachable (planned < available < blocked).
+        // cheapest option: fewest open courses, then most reachable (planned < available < blocked).
         const score = (opt: CourseId[]) => {
           const rest = opt.filter(open);
           return [rest.length, Math.max(0, ...rest.map((id) => RANK[statusOf.get(id) ?? "available"]))];
@@ -204,7 +199,7 @@ export function remainingCourses(groups: GroupStatus[], catalog: Catalog): Cours
   return [...new Set(out)];
 }
 
-/** Adds a stand-in course for each unfilled placeholder so the planner can schedule its units. */
+// adds a stand-in course for each unfilled placeholder so the planner can schedule its units
 export function withSlots(catalog: Catalog, groups: GroupStatus[]): Catalog {
   const out = new Map(catalog);
   for (const g of groups) {

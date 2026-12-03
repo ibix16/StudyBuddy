@@ -8,7 +8,7 @@ type Props = PageProps<"/program/[catoid]/[poid]">;
 
 export default function ProgramPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="mx-auto w-full max-w-6xl px-4 py-8 text-neutral-500">Loading program…</p>}>
+    <Suspense fallback={<p className="mx-auto w-full max-w-6xl px-4 py-8 text-neutral-500">Loading program...</p>}>
       <ProgramWorkspace params={params} searchParams={searchParams} />
     </Suspense>
   );

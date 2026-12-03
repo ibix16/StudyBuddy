@@ -6,16 +6,20 @@
       body { font: 13px system-ui, sans-serif; width: 280px; margin: 12px; }
       label { display: block; margin-bottom: 4px; font-weight: 600; }
       input { width: 100%; box-sizing: border-box; padding: 6px; }
+      button { margin-top: 8px; padding: 6px 12px; cursor: pointer; }
       p { color: #555; }
-      #saved { color: #2a7; visibility: hidden; }
+      #note { margin: 8px 0 0; min-height: 1.3em; }
+      #note.ok { color: #2a7; }
+      #note.bad { color: #b3261e; }
     </style>
   </head>
   <body>
     <label for="api">App URL</label>
     <input id="api" />
-    <p>Open a program on catalog.sjsu.edu (MyRoadmaps) and use the “Import” button on the page.</p>
-    <p>Leave the URL as is to import into StudyBuddy. Developers can enter http://localhost:3000; clear the field to reset.</p>
-    <span id="saved">Saved</span>
+    <button id="save">Save</button>
+    <p id="note"></p>
+    <p>Open a program on catalog.sjsu.edu (MyRoadmaps) and use the "Import" button on the page.</p>
+    <p>Leave the URL as is to import into StudyBuddy. Developers can enter another URL (Chrome will ask for permission); clear the field and save to reset.</p>
     <script src="popup.js"></script>
   </body>
 </html>

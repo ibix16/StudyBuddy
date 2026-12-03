@@ -17,12 +17,9 @@ import {
   type ProgramSummary,
 } from "@/lib/onboarding";
 
-/**
- * 1st run flow: pick a major and catalog year, find that roadmap in the
- * official catalog, import it with the extension, then land on the plan.
- * The choice is remembered in localStorage so a student coming back from the
- * catalog tab picks up where they left off.
- */
+// first-run flow: pick a major + catalog year, find that roadmap in the official catalog,
+// import it with the extension, then land on the plan. the choice sits in localStorage so a
+// student coming back from the catalog tab picks up where they left off
 
 
 // students selections get
@@ -47,7 +44,7 @@ function readChoice(): Choice | null {
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch {
-    // Storage unavailable: the flow still works, it just isn't remembered.
+    // storage unavailable: the flow still works, it just wont be remembered.
   }
 
   if (raw !== snapshot.raw) {
@@ -72,7 +69,7 @@ function writeChoice(choice: Choice | null) {
     if (choice) localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
     else localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Ignore; see readChoice.
+    // ignore; see readChoice.
   }
   listeners.forEach((l) => l());
 }
@@ -115,7 +112,7 @@ function ChooseProgram({ programs, onSubmit }: { programs: ProgramSummary[]; onS
   const years = useMemo(() => catalogYears(), []);
   const [major, setMajor] = useState("");
   const [year, setYear] = useState("");
-  // Suggest majors others have already imported; any other major works too.
+  // suggest majors others have already imported; any other major works too.
   const known = useMemo(() => [...new Set(programs.map((p) => p.name))].sort(), [programs]);
 
 
@@ -158,7 +155,7 @@ function ChooseProgram({ programs, onSubmit }: { programs: ProgramSummary[]; onS
           Catalog year
           <select className={input} value={year} onChange={(e) => setYear(e.target.value)} required>
             <option value="" disabled>
-              Select…
+              Select...
             </option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -194,14 +191,16 @@ function FindRoadmap({
   const router = useRouter();
   const [pasted, setPasted] = useState("");
   const link = parseProgramUrl(pasted);
+  const linkCatoid = link?.catoid;
+  const linkPoid = link?.poid;
   const linkCached = link && programs.some((p) => p.catoid === link.catoid && p.poid === link.poid);
 
-  // Programs for this choice that were already imported when the student got here.
+  // programs for this choice that were already imported when the student got here.
   const [alreadyThere] = useState(() => new Set(findPrograms(programs, choice.major, choice.year).map((p) => p.poid)));
   const matches = findPrograms(programs, choice.major, choice.year);
   const waiting = matches.length === 0 && !linkCached;
 
-  // Watch for the extension's import to land, then open the plan.
+  // watch for the extension's import to land, then open the plan.
   useEffect(() => {
     if (!waiting) return;
     let stopped = false;
@@ -211,26 +210,26 @@ function FindRoadmap({
         if (!res.ok || stopped) return;
         const next: ProgramSummary[] = await res.json();
         onPrograms(next);
-        const target =
-          (link && next.find((p) => p.catoid === link.catoid && p.poid === link.poid)) ??
-          findPrograms(next, choice.major, choice.year).find((p) => !alreadyThere.has(p.poid));
+        const fromLink =
+          linkCatoid === undefined ? undefined : next.find((p) => p.catoid === linkCatoid && p.poid === linkPoid);
+        const target = fromLink ?? findPrograms(next, choice.major, choice.year).find((p) => !alreadyThere.has(p.poid));
         if (target) router.push(`/program/${target.catoid}/${target.poid}`);
       } catch {
-        // Server restarting or offline; try again next tick.
+        // server restarting or offline; try again next tick.
       }
     }, POLL_MS);
     return () => {
       stopped = true;
       clearInterval(id);
     };
-  }, [waiting, link?.catoid, link?.poid, choice.major, choice.year, alreadyThere, onPrograms, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [waiting, linkCatoid, linkPoid, choice.major, choice.year, alreadyThere, onPrograms, router]);
 
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
         <StepLabel n={2} of={2} />
         <h2 className="mt-1 text-xl font-semibold">
-          {choice.major} <span className="font-normal text-neutral-500">· {choice.year}</span>
+          {choice.major} <span className="font-normal text-neutral-500">({choice.year})</span>
         </h2>
       </div>
       <button type="button" onClick={onChange} className="text-sm text-blue-700 hover:underline dark:text-blue-400">
@@ -255,7 +254,7 @@ function FindRoadmap({
                 className="flex items-center justify-between rounded-lg border border-neutral-200 px-4 py-3 hover:border-blue-600 hover:bg-blue-50 dark:border-neutral-800 dark:hover:bg-blue-950/40"
               >
                 <span className="font-medium">{p.title}</span>
-                <span className="text-sm text-blue-700 dark:text-blue-400">Open plan →</span>
+                <span className="text-sm text-blue-700 dark:text-blue-400">Open plan</span>
               </Link>
             </li>
           ))}
@@ -295,12 +294,12 @@ function FindRoadmap({
         <Step n={2} title="Open your roadmap in the catalog">
           {link ? (
             <a href={programUrl(link.catoid, link.poid)} target="_blank" rel="noreferrer" className={`${primary} mt-2`}>
-              Open this program page ↗
+              Open this program page
             </a>
           ) : (
             <>
               <a href={roadmapSearchUrl(choice.major, choice.year)} target="_blank" rel="noreferrer" className={`${primary} mt-2`}>
-                Search Google for “{roadmapSearchQuery(choice.major, choice.year)}” ↗
+                Search Google for &quot;{roadmapSearchQuery(choice.major, choice.year)}&quot;
               </a>
               <p className="mt-2">
                 Open the <strong>catalog.sjsu.edu</strong> result for your year, such as{" "}
@@ -313,7 +312,7 @@ function FindRoadmap({
           )}
           <PasteLink value={pasted} onChange={setPasted} />
         </Step>
-        <Step n={3} title="Click “Import to Roadmap Assistant”">
+        <Step n={3} title='Click "Import to Roadmap Assistant"'>
           The button sits in the bottom-right corner of the catalog page. Leave that tab open while it fetches each
           course; you can come back here meanwhile.
         </Step>
@@ -339,7 +338,7 @@ function PasteLink({ value, onChange }: { value: string; onChange: (v: string) =
         className={`${input} text-sm`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=…"
+        placeholder="https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=..."
         aria-invalid={invalid}
       />
       {invalid && <span className="mt-1 block text-red-600">That isn&apos;t a catalog program link.</span>}

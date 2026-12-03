@@ -30,7 +30,7 @@ const LABEL: Record<CourseStatus, string> = {
 
 
 
-// The roadmap laid out by year and term; every requirement is editable in place
+// the roadmap laid out by year and term; every requirement is editable in place
 // takes in Roadmap, GroupStatus, Student
 // builds a lookup from requirement id to GroupStatus (byId),
 export function ProgressView({ roadmap, groups, student }: { roadmap: Roadmap; groups: GroupStatus[]; student: Student }) {
@@ -155,7 +155,7 @@ function CourseRow({
       ) : null}
       {detail?.advisories.length ? (
         <span className="text-xs text-neutral-500" title={detail.advisories.join("; ")}>
-          ⓘ {detail.advisories[0]}
+          Note: {detail.advisories[0]}
           {detail.advisories.length > 1 ? ` +${detail.advisories.length - 1}` : ""}
         </span>
       ) : null}

@@ -1,9 +1,7 @@
 import type { CourseId } from "../catalog/types";
 
-/**
- * Reads a course code the student typed into catalog form ("hist-15a" ->
- * "HIST 15A"), or returns undefined. Subjects may contain digits ("BUS1 170").
- */
+// turns a course code the student typed into catalog form ("hist-15a" -> "HIST 15A"),
+// or undefined if it doesn't look like one. subjects can have digits ("BUS1 170")
 export function normalizeCourseCode(input: string): CourseId | undefined {
   const m = input
     .trim()
