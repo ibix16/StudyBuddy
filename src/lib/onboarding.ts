@@ -13,6 +13,13 @@ export const ROADMAPS_CATOID = 10;
 /** Earliest catalog year offered in the picker. */
 const FIRST_YEAR = 2018;
 
+/**
+ * Where students download the importer extension: a zip of the public GitHub repo, whose
+ * `extension/` folder they load with Chrome's "Load unpacked". Replace with the Chrome Web
+ * Store listing if the extension is published there.
+ */
+export const EXTENSION_DOWNLOAD_URL = "https://github.com/ibix16/StudyBuddy/archive/refs/heads/main.zip";
+
 // Summary of an imported program, as returned by GET /api/catalog/programs. 
 export interface ProgramSummary {
   catoid: number;

@@ -1,10 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Roadmap Assistant Importer",
-  "version": "0.1.0",
-  "description": "Import an SJSU MyRoadmaps program (and its courses) into Academic Roadmap Assistant.",
+  "version": "0.2.0",
+  "description": "Import an SJSU MyRoadmaps program (and its courses) into StudyBuddy, the Academic Roadmap Assistant.",
   "permissions": ["storage"],
-  "host_permissions": ["https://catalog.sjsu.edu/*", "http://localhost:3000/*"],
+  "host_permissions": [
+    "https://catalog.sjsu.edu/*",
+    "https://study-buddy-theta-rose.vercel.app/*",
+    "http://localhost:3000/*"
+  ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {

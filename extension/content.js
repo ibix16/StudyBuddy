@@ -10,6 +10,7 @@
   const DELAY_MS = 3000; // pause between catalog requests
   const MAX_PAGES = 200; // safety cap per import
   const MAX_CONSECUTIVE_FAILURES = 3; // give up if the app keeps rejecting pages
+  const MAX_RATE_LIMIT_WAIT_S = 120; // wait out short rate limits; stop for longer ones (e.g. a daily cap)
 
   const own = document.documentElement.outerHTML.match(/portfolio\.php\?catoid=(\d+)&(?:amp;)?add=1&(?:amp;)?poid=(\d+)/);
   if (!own || !document.getElementById("acalog-page-title")) return;
@@ -59,15 +60,28 @@
         throw new Error("the catalog asked for verification.");
       }
       let result;
-      try {
-        result = await send("importCourse", { html, catoid, coid });
-        failStreak = 0;
-      } catch (e) {
-        // Skip this course; stop only if every page is failing (likely an app problem).
-        failed.push(coid);
-        console.warn(`[Roadmap Assistant] course ${coid} not imported:`, e.message);
-        if (++failStreak >= MAX_CONSECUTIVE_FAILURES) throw e;
+      for (;;) {
+        try {
+          result = await send("importCourse", { html, catoid, coid });
+          failStreak = 0;
+          break;
+        } catch (e) {
+          if (e.retryAfter) {
+            // Rate limited: wait as long as the app asks, then retry the same course.
+            // Long waits (a daily cap) stop the import instead; progress is kept for the next run.
+            if (e.retryAfter > MAX_RATE_LIMIT_WAIT_S) throw new Error(`${e.message} Progress is kept; run the import again later.`);
+            await waitWithCountdown(e.retryAfter, done, queue.length + 1);
+            if (cancelled) break;
+            continue;
+          }
+          // Skip this course; stop only if every page is failing (likely an app problem).
+          failed.push(coid);
+          console.warn(`[Roadmap Assistant] course ${coid} not imported:`, e.message);
+          if (++failStreak >= MAX_CONSECUTIVE_FAILURES) throw e;
+          break;
+        }
       }
+      if (cancelled && !result) break; // cancelled while waiting out a rate limit
       if (result) {
         if (!result.prereqConfident) lowConfidence++;
         for (const next of result.missing) {
@@ -90,11 +104,24 @@
     else ui.status(`${summary}. Done!${lowConfidence ? ` ${lowConfidence} prerequisite(s) need review.` : ""}`, "ok");
   }
 
+  /** Waits `seconds`, showing a countdown; returns early if the import is cancelled. */
+  async function waitWithCountdown(seconds, done, remaining) {
+    for (let left = seconds; left > 0 && !cancelled; left--) {
+      ui.status(`Importing courses: ${done}/${done + remaining}. StudyBuddy asked to slow down; continuing in ${left}s…`, "warn");
+      await sleep(1000);
+    }
+  }
+
   function send(type, payload) {
     return new Promise((resolve, reject) => {
       chrome.runtime.sendMessage({ type, payload }, (reply) => {
         if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-        if (!reply?.ok) return reject(new Error(reply?.error || "no response from extension"));
+        if (!reply?.ok) {
+          const err = new Error(reply?.error || "no response from extension");
+          err.status = reply?.status;
+          err.retryAfter = reply?.retryAfter;
+          return reject(err);
+        }
         resolve(reply.data);
       });
     });

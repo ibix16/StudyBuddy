@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   catalogYears,
+  EXTENSION_DOWNLOAD_URL,
   findPrograms,
   parseProgramUrl,
   roadmapSearchQuery,
@@ -276,9 +277,20 @@ function FindRoadmap({
 
       <ol className="mt-5 space-y-5">
         <Step n={1} title="Install the importer extension">
-          One-time setup. In Chrome, open <code className="font-mono text-xs">chrome://extensions</code>, turn on
-          Developer mode, click <em>Load unpacked</em>, and choose this project&apos;s{" "}
-          <code className="font-mono text-xs">extension/</code> folder.
+          One-time setup, in Chrome (or Edge / Brave). Already installed? Skip to step 2.
+          <a href={EXTENSION_DOWNLOAD_URL} className={`${primary} mt-2`}>
+            Download the extension (.zip)
+          </a>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Unzip the download. Inside the <code className="font-mono text-xs">StudyBuddy-main</code> folder is a folder named <code className="font-mono text-xs">extension</code>.</li>
+            <li>
+              Open <code className="font-mono text-xs">chrome://extensions</code> in a new tab (paste it into the address bar) and turn on{" "}
+              <em>Developer mode</em> (top right).
+            </li>
+            <li>
+              Click <em>Load unpacked</em> and choose that <code className="font-mono text-xs">extension</code> folder.
+            </li>
+          </ol>
         </Step>
         <Step n={2} title="Open your roadmap in the catalog">
           {link ? (
