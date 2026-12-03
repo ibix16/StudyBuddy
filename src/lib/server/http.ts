@@ -1,14 +1,35 @@
 import "server-only";
 import { z } from "zod";
+import { createHmac, randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { isImportError } from "../catalog/importService";
 
 export const HtmlBody = z.object({ html: z.string().min(1) });
+// The ids are the ones the extension requested the page with; the page's own ids must match them
 export const CourseBody = HtmlBody.extend({
-  catoid: z.number().int().positive().optional(),
-  coid: z.number().int().positive().optional(),
+  catoid: z.number().int().positive(),
+  coid: z.number().int().positive(),
 });
+
+/**
+ * The client's IP, as reported by the hosting proxy (Vercel sets x-forwarded-for / x-real-ip).
+ * Only meaningful behind a trusted proxy; locally it is usually missing.
+ */
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+// IPs are guessable, so a plain hash could be reversed; a keyed hash (HMAC) can't without the secret.
+// Without IP_HASH_SECRET a random per-process key is used: hashes still work within one server
+// instance but don't match across instances or restarts (set the secret in production).
+const ipHashKey = process.env.IP_HASH_SECRET || randomBytes(32).toString("hex");
+
+/** A short keyed hash of the client's IP, safe to store. */
+export function clientIpHash(request: Request): string {
+  return createHmac("sha256", ipHashKey).update(clientIp(request)).digest("hex").slice(0, 32);
+}
 
 /** Parses a JSON body against `schema`, or returns a 400 response. */
 export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T | Response> {

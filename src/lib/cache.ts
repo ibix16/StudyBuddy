@@ -7,6 +7,10 @@
 export interface KeyValueStore {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
+  /** Writes only if `key` doesn't exist yet (atomically); returns whether it was written. */
+  setIfAbsent(key: string, value: string): Promise<boolean>;
+  /** setIfAbsent for many keys in one round trip; existing keys are left unchanged. */
+  setManyIfAbsent(entries: [string, string][]): Promise<void>;
   delete(key: string): Promise<void>;
   /** Keys starting with `prefix`. */
   keys(prefix: string): Promise<string[]>;
@@ -22,6 +26,14 @@ export function memoryStore(): KeyValueStore {
     },
     async set(key, value) {
       map.set(key, value);
+    },
+    async setIfAbsent(key, value) {
+      if (map.has(key)) return false;
+      map.set(key, value);
+      return true;
+    },
+    async setManyIfAbsent(entries) {
+      for (const [k, v] of entries) if (!map.has(k)) map.set(k, v);
     },
     async delete(key) {
       map.delete(key);
