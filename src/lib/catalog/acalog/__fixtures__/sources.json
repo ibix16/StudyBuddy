@@ -1,0 +1,50 @@
+[
+  {
+    "file": "courses/catoid-10_coid-42139.html",
+    "url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=10&coid=42139",
+    "savedAt": "2026-10-20",
+    "notes": "CS 46A. Prereq: math enrollment category or MATH 1 (C- or better) AND major restriction. MATH 1 linked as coid 41280."
+  },
+  {
+    "file": "courses/catoid-10_coid-42151.html",
+    "url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=10&coid=42151",
+    "savedAt": "2026-10-20",
+    "notes": "CS 146 - Data Structures and Algorithms"
+  },
+  {
+    "file": "courses/catoid-10_coid-42155.html",
+    "url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=10&coid=42155",
+    "savedAt": "2026-10-20",
+    "notes": "CS 152 - Programming Paradigms"
+  },
+  {
+    "file": "courses/catoid-10_coid-44161.html",
+    "url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=10&coid=44161",
+    "savedAt": "2026-10-20",
+    "notes": "MATH 42 - Discrete Mathematics"
+  },
+  {
+    "file": "programs/catoid-10_poid-10435.html",
+    "url": "https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=10435",
+    "savedAt": "2026-10-20",
+    "notes": "Computer Science and Linguistics, BS (2024-2025)"
+  },
+  {
+    "file": "programs/catoid-10_poid-8852.html",
+    "url": "https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=8852",
+    "savedAt": "2026-10-20",
+    "notes": "Communication Studies, BA (2023-2024)"
+  },
+  {
+    "file": "programs/catoid-10_poid-8855.html",
+    "url": "https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=8855",
+    "savedAt": "2026-10-20",
+    "notes": "Computer Science, BS (2023-2024). Rendered DOM. 23 course links; mix of 'CODE' and 'CODE - Title' link text."
+  },
+  {
+    "file": "programs/catoid-10_poid-9243.html",
+    "url": "https://catalog.sjsu.edu/preview_program.php?catoid=10&poid=9243",
+    "savedAt": "2026-10-20",
+    "notes": "Data Science, BS (2024-2025)"
+  }
+]
